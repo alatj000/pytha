@@ -69,7 +69,7 @@ const done1=()=>six();
 const prob=k=>{if(k==2)return{p:3,q:4,c:25,ar:[9,16,25],h:2,ans:5,len:1};const[p,q,c]=ALL[D.app.ord[k]],ar=[p*p,q*q,c],h=HID[k];return{p,q,c,ar,h,ans:ar[h]}};
 const L=(v,n)=>{v=(v||'').trim().replace(/\s/g,'');if(v.length<n||/^(.{1,3})\1+$/.test(v))return false;const m={};for(const ch of v)m[ch]=(m[ch]||0)+1;return Object.keys(m).length>=3&&Math.max(...Object.values(m))/v.length<=.5},basicOk=i=>String(D.app.ans[i]??'')==String(prob(i).ans);
 const c=k=>k==1?D.rel.v1&&D.rel.cmp:k==2?false:0;
-const comp=k=>k==1?six():k==2?D.rel.v1&&D.rel.cmp:[0,1,2].every(basicOk);
+const comp=k=>k==1?six():k==2?D.rel.v1&&D.rel.cmp:k==3?true:[0,1,2].every(basicOk);
 const allDone=()=>STG.every(comp);
 let q=[],tm;const ev=(step,kind,payload)=>q.push({step,kind,payload,at:new Date().toISOString()});
 const lg=(step,k,v)=>{ev(step,'ans',{k,v});save(1)};
@@ -81,23 +81,24 @@ function home(){A.innerHTML=`<div class="ctr"><h1 style="margin:0 0 6px">피타�
 function warn(){return cfgOk?'':`<p class="no">Supabase 설정(config.js)이 없어 저장·입장을 할 수 없습니다.</p>`}
 function loginS(){A.innerHTML=`<div class="ctr c" style="padding:24px"><h2 style="margin-top:0">학생 입장</h2>${warn()}<input id="cl" placeholder="반 코드 (선생님이 알려 준 코드)"><br><br><input id="no" placeholder="학번 (예: 20105)"><br><br><input id="nm" placeholder="이름"><p id="er" class="no"></p><button class="p" id="go" ${cfgOk?'':'disabled'}>입장하기</button></div>`;
  $('#go').onclick=async()=>{const cls=$('#cl').value.trim().toUpperCase(),no=$('#no').value.trim(),nm=$('#nm').value.trim();if(!cls||!no||!nm){$('#er').textContent='반 코드, 학번, 이름을 모두 입력하세요.';return}if(!/^[A-Z0-9가-힣_-]{1,20}$/.test(cls)){$('#er').textContent='반 코드는 글자·숫자·-·_ 만 쓸 수 있어요.';return}
-  try{const r=await rpc('student_login',{p_class:cls,p_no:no,p_name:nm});S={id:r.id,token:r.token,no,nm,cls,max:Math.min(r.max_step,3),open:r.open};const d=def(),g=r.data||{};D={obs:{...d.obs,...g.obs},rel:{...d.rel,...g.rel},app:{...d.app,...g.app}};const od=D.app.ord;if(!(od.length==6&&od.slice(0,2).slice().sort().join()=='0,1'&&od[2]==2&&od.slice(3).slice().sort().join()=='3,4,5')){D.app.ord=shuf();D.app.ans={};D.app.ex=0}cur=Math.max(...STG.filter(allowed));student();setInterval(spoll,8000)}catch(e){$('#er').textContent='입장 실패: '+e.message}}}
+  try{const r=await rpc('student_login',{p_class:cls,p_no:no,p_name:nm});S={id:r.id,token:r.token,no,nm,cls,max:Math.min(r.max_step,4),open:r.open};const d=def(),g=r.data||{};D={obs:{...d.obs,...g.obs},rel:{...d.rel,...g.rel},app:{...d.app,...g.app},ab:g.ab};const od=D.app.ord;if(!(od.length==6&&od.slice(0,2).slice().sort().join()=='0,1'&&od[2]==2&&od.slice(3).slice().sort().join()=='3,4,5')){D.app.ord=shuf();D.app.ans={};D.app.ex=0}cur=Math.max(...STG.filter(allowed));student();setInterval(spoll,8000)}catch(e){$('#er').textContent='입장 실패: '+e.message}}}
 function need(k){const r=[];
 if(k==1)BASE.forEach((t,i)=>{const n=[0,1,2].filter(j=>!aok(key(t),j)).length;r.push([!n,n?`삼각형 ${i+1}: 정사각형 넓이 ${n}개를 입력하고 '확인하기'로 제출해 주세요`:`삼각형 ${i+1} 넓이 입력 완료`])});
 if(k==2){const a=an(D.rel.t).kind=='arr2'||D.rel.cmp;r.push([a,a?'두 번째 배치 완성':'두 번째 배치를 완성해 주세요 (가운데에 두 정사각형이 남도록)']);r.push([D.rel.cmp,D.rel.cmp?'두 배치 비교 완료':"두 번째 배치를 완성한 후 '두 배치 비교하기'를 눌러 주세요"])}
-if(k==3){const u=[0,1,2].filter(i=>!basicOk(i)).map(i=>i+1);r.push([!u.length,u.length?`기본 문제 중 아직 풀지 않은 문제가 있습니다 (문제 ${u.join(', ')})`:'기본 문제 3개 완료'])}
+if(k==3)r.push([true,'추가 활동이에요. 마음껏 바꿔 보고, 준비되면 다음으로 넘어가세요.']);
+if(k==4){const u=[0,1,2].filter(i=>!basicOk(i)).map(i=>i+1);r.push([!u.length,u.length?`기본 문제 중 아직 풀지 않은 문제가 있습니다 (문제 ${u.join(', ')})`:'기본 문제 3개 완료'])}
 const nn=nextOf(k);if(comp(k)&&nn&&nn>S.open)r.push([false,'선생님이 다음 단계를 열어 줄 때까지 기다려 주세요 (자동으로 확인 중)']);
 return r}
 // ---------- 학생 화면 ----------
 function student(){A.innerHTML=`<header><b>피타고라스 정리</b><div class="st" id="st"></div><span class="small">${esc(S.cls)}반 · 학번 ${esc(S.no)} · ${esc(S.nm)} · <span id="stat">${esc(stat)}</span></span></header><div class="main" id="mn"></div><footer id="ft"></footer>`;view()}
-function upd(){$('#st').innerHTML=STG.map(n=>`<button class="${n===cur?'cur':comp(n)?'dn':''}" ${allowed(n)?'':'disabled'} onclick="go(${n})">0${n} ${NM[n]}${comp(n)&&n!==cur?' ✓':''}</button>`).join('');
+function upd(){$('#st').innerHTML=STG.map(n=>`<button class="${n===cur?'cur':comp(n)?'dn':''}" ${allowed(n)?'':'disabled'} onclick="go(${n})">0${n} ${NM[n]}${comp(n)&&n!==cur&&n<=S.max?' ✓':''}</button>`).join('');
  $('#ft').innerHTML=`<button onclick="go(prevOf(cur))" ${cur<2?'disabled':''}>← 이전</button><div class="small" style="flex:1;margin:0 12px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center">${need(cur).map(([o,t])=>`<span class="${o?'ok':'no'}">${o?'✓':'○'} ${t}</span>`).join('')}</div><button class="p" onclick="nx()" ${comp(cur)&&(!nextOf(cur)||nextOf(cur)<=S.open)?'':'disabled'}>${nextOf(cur)?'다음 →':'수업 완료'}</button>`}
-const STG=[1,2,3],NM={1:'관찰하기',2:'관계 발견하기',3:'적용하기'},nextOf=n=>STG[STG.indexOf(n)+1],prevOf=n=>STG[STG.indexOf(n)-1],allowed=n=>n<=S.max&&n<=S.open;
+const STG=[1,2,3,4],NM={1:'관찰하기',2:'관계 발견하기',3:'a, b 바꿔 보기',4:'적용하기'},nextOf=n=>STG[STG.indexOf(n)+1],prevOf=n=>STG[STG.indexOf(n)-1],allowed=n=>n<=S.max&&n<=S.open;
 function go(n){if(!allowed(n))return;cur=n;view()}
 function nx(){if(!comp(cur))return;const nn=nextOf(cur);if(!nn){$('#mn').innerHTML=`<div class="c ctr" style="grid-column:1/-1"><h2>수업을 모두 마쳤어요 🎉</h2><p>${esc(S.nm)} 학생의 모든 활동이 저장되었습니다. 이전 단계로 돌아가 답을 고칠 수도 있어요.</p></div>`;save(1);return}if(nn>S.open)return;S.max=Math.max(S.max,nn);cur=nn;save(1);view()}
 function lockView(){$('#mn').innerHTML=`<div class="c ctr" style="grid-column:1/-1"><h2>선생님이 아직 열지 않은 단계예요</h2><p>선생님이 열어 주면 자동으로 이동할 수 있어요. 앞 단계에서 내용을 다시 확인하며 기다려 주세요.</p></div>`;upd()}
 async function spoll(){try{const r=await rpc('student_state',{p_token:S.token}),ch=r.open!==S.open;S.open=r.open;if(ch){if(cur>S.open)lockView();else upd()}}catch(e){}}
-function view(){if(cur>S.open){lockView();return}upd();({1:v1,2:v2,3:v4})[cur]();upd()}
+function view(){if(cur>S.open){lockView();return}upd();({1:v1,2:v2,3:v3,4:v4})[cur]();upd()}
 // 1단계
 const xl=()=>[...BASE,...D.obs.extra.map(k=>ALL.find(x=>key(x)===k)).filter(x=>x&&!BASE.includes(x))];
 function v1(){const o=D.obs,list=xl(),t=list[ti]||list[0],[p,qq]=t,k=key(t),names=['아래쪽 정사각형','왼쪽 정사각형','빗변 쪽 정사각형'];
@@ -135,12 +136,43 @@ function bind2(){const s=$('#bd');let dr=null;
 
 function rst(){if(cv){cv=false;lay2();return}D.rel.t=T1.map(t=>({...t}));sel2=-1;ev(2,'reset',{});save();r2()}
 function docmp(){if(cv){cv=false;lay2();r2();return}const a=an(D.rel.t);if(a.kind!='arr2')return;D.rel.cmp=true;D.rel.fin=D.rel.t.map(t=>({...t}));ev(2,'compare',{kind:a.kind});save(1);cm='1';cv=true;lay2()}
+// 3단계
+const pos1=(a,b)=>{const n=a+b;return[{x:0,y:0,r:0},{x:n,y:0,r:1},{x:n,y:n,r:2},{x:0,y:n,r:3}]};
+const tv3=(t,a,b)=>{let p=[[0,0],[b,0],[0,a]];for(let i=0;i<t.r;i++)p=p.map(([x,y])=>[-y,x]);return p.map(([x,y])=>[x+t.x,y+t.y])};
+function an3(T,a,b){const n=a+b,V=T.map(t=>tv3(t,a,b)),inb=V.every(v=>v.every(([x,y])=>x>=-1e-9&&x<=n+1e-9&&y>=-1e-9&&y<=n+1e-9)),N=Math.round(4*n),ov=[],gap=[],P=[];
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=(i+.5)/4+.0013,y=(j+.5)/4+.0007,k=V.filter(v=>inT(x,y,v)).length;P.push([x,y,k]);if(k>1)ov.push([x,y]);if(!k)gap.push([x,y])}
+ let kind='bad',fi=-1;if(inb&&!ov.length){const F1=(x,y)=>inQ(x,y,[[b,0],[n,b],[a,n],[0,a]]),F2=[[sqf(0,0,b),sqf(b,b,a)],[sqf(0,0,a),sqf(a,a,b)],[sqf(a,0,b),sqf(0,b,a)],[sqf(b,0,a),sqf(0,a,b)]].map(([u,w])=>(x,y)=>u(x,y)||w(x,y)),un=f=>P.every(([x,y,k])=>(k==0)===!!f(x,y));kind=un(F1)?'arr1':(fi=F2.findIndex(un))>=0?'arr2':'ok'}
+ return{V,ov,gap,kind,inb,n,fi}}
+function GL3(r,a,b,fs){const t=(x,y,l)=>`<text x="${x}" y="${y}" font-size="${fs}" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="#1b2a4a" pointer-events="none">${l}</text>`;
+ if(r.kind=='arr1')return t((a+b)/2,(a+b)/2,'c²');if(r.kind!='arr2')return '';
+ return [[[b/2,b/2,'b²'],[b+a/2,b+a/2,'a²']],[[a/2,a/2,'a²'],[a+b/2,a+b/2,'b²']],[[a+b/2,b/2,'b²'],[a/2,b+a/2,'a²']],[[b+a/2,a/2,'a²'],[b/2,a+b/2,'b²']]][r.fi].map(([x,y,l])=>t(x,y,l)).join('')}
+function sq3(T,a,b,r,sel){const n=r.n,fs=n*.06,tx=(x,y,l,ex='')=>`<text x="${x}" y="${y}" ${ex} font-size="${fs}" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" paint-order="stroke" stroke="#fff" stroke-width="${fs/4}" pointer-events="none">${l}</text>`;
+ return `<defs><pattern id="gp3" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#d5dbe3" stroke-width=".03"/></pattern></defs><rect width="${n}" height="${n}" fill="#fff"/><rect width="${n}" height="${n}" fill="url(#gp3)"/>`+
+ r.gap.map(([x,y])=>`<rect x="${x-.1263}" y="${y-.1257}" width=".25" height=".25" fill="#fff0b8"/>`).join('')+
+ T.map((t,i)=>`<polygon data-i="${i}" points="${r.V[i].join(' ')}" fill="${i===sel?'#7fa9d6':'#a9c7e8'}" fill-opacity=".92" stroke="#1b2a4a" stroke-width="${n*.008}" stroke-linejoin="round" style="cursor:grab"/>`).join('')+
+ r.ov.map(([x,y])=>`<rect x="${x-.1263}" y="${y-.1257}" width=".25" height=".25" fill="#d93025" fill-opacity=".6"/>`).join('')+`<rect width="${n}" height="${n}" fill="none" stroke="#1b2a4a" stroke-width="${n*.014}"/>`+
+ r.V.map(v=>{const cx=(v[0][0]+v[1][0]+v[2][0])/3,cy=(v[0][1]+v[1][1]+v[2][1])/3;return [[0,2,'a'],[0,1,'b'],[1,2,'c']].map(([m,k,l])=>{const mx=(v[m][0]+v[k][0])/2,my=(v[m][1]+v[k][1])/2,dx=cx-mx,dy=cy-my,d=Math.hypot(dx,dy)||1;return tx(mx+dx/d*fs*.8,my+dy/d*fs*.8,l)}).join('')}).join('')+tx(n/2,-fs*.55,'a + b')+tx(-fs*.55,n/2,'a + b',`transform="rotate(-90 ${-fs*.55} ${n/2})"`)+GL3(r,a,b,fs*1.4)}
+let ssel=-1;
+const AB0=()=>({v:2,a:4,t:pos1(4,6)});
+const snp=(v,Z)=>{let best=v,bd=.35;for(const z of Z){const d=Math.abs(v-z);if(d<bd){bd=d;best=z}}return best};
+function bars(a,b){const c2=100-2*a*b;return `<div class="small" style="margin-top:6px">첫 번째 배치: 가운데 남은 정사각형</div><div style="background:var(--g);height:16px;border-radius:6px;overflow:hidden"><div style="width:${c2}%;height:100%;background:#3b6ea5"></div></div><div class="small" style="margin-top:6px">두 번째 배치: a의 정사각형 + b의 정사각형</div><div style="background:var(--g);height:16px;border-radius:6px;overflow:hidden;display:flex"><div style="width:${a*a}%;background:#7fa9d6"></div><div style="width:${b*b}%;background:#1b2a4a"></div></div>`}
+function v3(){if(!D.ab||D.ab.v!=2)D.ab=AB0();
+ $('#mn').innerHTML=`<div class="c left"><div class="fig"><svg id="b3"></svg></div></div><div class="c right"><b>추가 활동: a와 b를 길게, 짧게 바꿔 보세요</b><p class="small">그림 아래 손잡이(●)를 좌우로 끌면 a는 길어지고 b는 짧아져요. 바깥 큰 정사각형의 크기는 그대로예요. 삼각형을 끌어서 두 번째 배치(가운데에 정사각형 두 개가 남도록)를 만들어 보고, 손잡이를 여러 곳으로 움직여도 같은지 살펴보세요. 바꿔 보지 않고 다음으로 넘어가도 괜찮아요.</p><div id="m3" class="c" style="background:var(--g)"></div><div id="bars"></div><div class="row" style="margin-top:8px"><button onclick="rst3()">처음 배치로 돌아가기</button></div></div>`;r3();bind3()}
+function r3(){const A=D.ab,b=10-A.a,r=an3(A.t,A.a,b),n=r.n,p=n*.07,s=$('#b3');
+ if(s){s.setAttribute('viewBox','-0.8 -0.9 11.6 13.8');s.innerHTML=sq3(A.t,A.a,b,r,ssel)+`<line x1="1.5" y1="11.2" x2="8.5" y2="11.2" stroke="#8d9bb0" stroke-width=".12" stroke-linecap="round"/><circle data-k="1" cx="${A.a}" cy="11.2" r=".4" fill="#1b2a4a" style="cursor:ew-resize"/><text x="1.5" y="12.3" font-size=".5" text-anchor="middle" fill="#5b6679">a 짧게</text><text x="8.5" y="12.3" font-size=".5" text-anchor="middle" fill="#5b6679">a 길게</text>`}
+ const m=$('#m3');if(m)m.innerHTML=r.kind=='bad'?`<span class="no">${!r.inb?'큰 정사각형 밖으로 나갔어요.':'삼각형이 겹쳤어요(빨간색).'}</span>`:r.kind=='arr1'?'첫 번째 배치: 가운데 남은 부분은 한 변이 c인 정사각형이에요.':r.kind=='arr2'?'두 번째 배치 완성 ✓ 가운데 남은 부분은 한 변이 a, b인 정사각형 두 개예요.':'아직 가운데 남은 부분이 정사각형 모양이 아니에요. 삼각형을 더 옮겨 보세요.';
+ const bz=$('#bars');if(bz)bz.innerHTML=bars(A.a,b)}
+function bind3(){const s=$('#b3');let dr=null,kn=false;
+ s.onpointerdown=e=>{if(e.target.closest('[data-k]')){kn=true;s.setPointerCapture(e.pointerId);return}const g=e.target.closest('[data-i]');if(!g)return;const i=+g.dataset.i,p=pt(s,e),t=D.ab.t[i];ssel=i;dr={i,ox:p.x-t.x,oy:p.y-t.y,x:t.x,y:t.y};s.setPointerCapture(e.pointerId);r3()};
+ s.onpointermove=e=>{const p=pt(s,e);if(kn){const a=Math.min(8.5,Math.max(1.5,p.x));D.ab.a=a;D.ab.t=pos1(a,10-a);ssel=-1;r3();return}if(!dr)return;const A=D.ab,b=10-A.a,n=A.a+b,Z=[0,A.a,b,n],t=A.t[dr.i];t.x=snp(p.x-dr.ox,Z);t.y=snp(p.y-dr.oy,Z);const v=tv3(t,A.a,b),xs=v.map(q=>q[0]),ys=v.map(q=>q[1]);if(Math.min(...xs)<0)t.x-=Math.min(...xs);if(Math.max(...xs)>n)t.x-=Math.max(...xs)-n;if(Math.min(...ys)<0)t.y-=Math.min(...ys);if(Math.max(...ys)>n)t.y-=Math.max(...ys)-n;r3()};
+ s.onpointerup=()=>{if(kn){kn=false;ev(3,'ab_set',{a:+D.ab.a.toFixed(2)});save();return}if(!dr)return;const t=D.ab.t[dr.i];if(t.x!=dr.x||t.y!=dr.y){ev(3,'ab_move',{i:dr.i,x:+t.x.toFixed(3),y:+t.y.toFixed(3),r:t.r,a:+D.ab.a.toFixed(2)});save()}dr=null}}
+function rst3(){D.ab.t=pos1(D.ab.a,10-D.ab.a);ssel=-1;ev(3,'ab_reset',{a:+D.ab.a.toFixed(2)});save();r3()}
 // 4단계
 let pi=0;
 function v4(){const p=prob(pi),lab=p.len?['','','']:p.ar.map((v,j)=>j===p.h?'?':v),n=3+D.app.ex,ky=(pi<3?'basic'+(pi+1):'extra'+(pi-2));
  $('#mn').innerHTML=`<div class="c left"><div class="row">${Array.from({length:n},(_,i)=>`<button class="${i===pi?'on':''}" onclick="pi=${i};v4();upd()">${i<3?'문제 '+(i+1):'추가 '+(i-2)}${basicOk(i)?' ✓':''}</button>`).join('')}<button onclick="addx()" ${D.app.ex>=3?'disabled':''}>추가 문제 풀기</button></div><div class="fig">${triSvg(p.p,p.q,0,-1,lab,0,p.len?[p.p,p.q,'?']:null)}</div><div class="small">${p.len?'그림에 표시된 숫자는 삼각형의 두 직각변의 <b>길이</b>예요. 물음표(?)에 들어갈 <b>빗변의 길이</b>를 구해 보세요.':'각 정사각형 안의 숫자는 그 정사각형의 넓이예요. 물음표(?)에 들어갈 넓이를 구해 보세요.'}</div></div>
- <div class="c right"><b>? 에 들어갈 ${p.len?'빗변의 길이':'넓이'}는?</b> <span class="small">(${pi<3?'기본 문제':'추가 문제 · 선택'})</span><div class="row" style="margin-top:6px"><input id="an" inputmode="numeric" value="${esc(D.app.ans[pi]??'')}" oninput="D.app.ans[pi]=this.value.trim();fb();save()" onchange="lg(3,'${ky}',this.value)" style="width:110px"><span id="fb"></span></div><p class="small">기본 3문제를 모두 풀면 수업을 마칠 수 있어요. 추가 문제는 풀고 싶을 때만 풀어도 돼요.</p></div>`;fb()}
-function addx(){if(D.app.ex>=3)return;D.app.ex++;pi=2+D.app.ex;ev(3,'extra_open',{n:D.app.ex});save(1);v4();upd()}
+ <div class="c right"><b>? 에 들어갈 ${p.len?'빗변의 길이':'넓이'}는?</b> <span class="small">(${pi<3?'기본 문제':'추가 문제 · 선택'})</span><div class="row" style="margin-top:6px"><input id="an" inputmode="numeric" value="${esc(D.app.ans[pi]??'')}" oninput="D.app.ans[pi]=this.value.trim();fb();save()" onchange="lg(4,'${ky}',this.value)" style="width:110px"><span id="fb"></span></div><p class="small">기본 3문제를 모두 풀면 수업을 마칠 수 있어요. 추가 문제는 풀고 싶을 때만 풀어도 돼요.</p></div>`;fb()}
+function addx(){if(D.app.ex>=3)return;D.app.ex++;pi=2+D.app.ex;ev(4,'extra_open',{n:D.app.ex});save(1);v4();upd()}
 function fb(){const v=D.app.ans[pi],f=$('#fb');if(f)f.innerHTML=!v?'':basicOk(pi)?'<span class="ok">✓ 정답</span>':'<span class="no">다시 생각해 봐요</span>';upd()}
 // ---------- 교사 ----------
 let TK=sessionStorage.getItem('tk'),LIST=[],poll;
@@ -153,9 +185,12 @@ const online=s=>Date.now()-new Date(s.last_seen)<90000;
 function drawT(){const V=LIST.filter(s=>fc===''||s.class===fc),L=V.filter(s=>(s.no+s.name).includes(fq)&&(!ff||(ff==5?s.completed:!s.completed&&s.max_step==ff))),cnt=n=>V.filter(s=>!s.completed&&s.max_step==n).length,cn=c=>c||'(반 없음)',stp=n=>STG.filter(x=>x<=n).map(x=>'0'+x).join('·');
  $('#dv').innerHTML=`<h3 style="margin:0 0 6px">반별 단계 관리</h3><table style="margin-bottom:10px"><tr><th>반</th><th>학생</th><th>열어 줄 단계까지 (눌러서 변경 · 낮추면 다시 잠금)</th><th>현재 상태</th></tr>${CL.map(c=>`<tr><td>${esc(cn(c.class))}</td><td>${c.n}</td><td>${STG.map(n=>`<button class="${c.open==n?'on':''}" onclick="setOpen('${esc(c.class)}',${n})">0${n} ${NM[n]}</button>`).join(' ')}</td><td>${stp(c.open)} 열림 · 그 이후 잠김</td></tr>`).join('')||'<tr><td colspan="4">아직 반이 없어요. 학생이 반 코드로 입장하면 나타나요.</td></tr>'}</table>
  <div class="stats"><div class="c"><b>${V.length}</b>학생 ${fc?'('+esc(cn(fc))+')':'(전체)'}</div><div class="c"><b>${V.filter(online).length}</b>접속 중</div><div class="c"><b>${V.filter(s=>s.completed).length}</b>학습 완료</div><div class="c">${STG.map(n=>`0${n} ${NM[n]}: <b style="display:inline;font-size:14px">${cnt(n)}</b>`).join('<br>')}</div></div>
- <div class="row" style="margin-bottom:8px"><input style="max-width:200px" placeholder="학번·이름 검색" value="${esc(fq)}" oninput="fq=this.value;drawT();$('#dv input').focus();$('#dv input').setSelectionRange(99,99)"><select onchange="fc=this.value;drawT()" style="padding:6px;border-radius:8px"><option value="">모든 반</option>${CL.map(c=>`<option value="${esc(c.class)}" ${c.class===fc?'selected':''}>${esc(cn(c.class))}</option>`).join('')}</select><select onchange="ff=+this.value;drawT()" style="padding:6px;border-radius:8px">${[[0,'모든 단계'],[1,'01 관찰'],[2,'02 발견'],[3,'03 적용'],[5,'완료']].map(([v,n])=>`<option value="${v}" ${v==ff?'selected':''}>${n}</option>`).join('')}</select></div>
+ <div class="row" style="margin-bottom:8px"><input style="max-width:200px" placeholder="학번·이름 검색" value="${esc(fq)}" oninput="fq=this.value;drawT();$('#dv input').focus();$('#dv input').setSelectionRange(99,99)"><select onchange="fc=this.value;drawT()" style="padding:6px;border-radius:8px"><option value="">모든 반</option>${CL.map(c=>`<option value="${esc(c.class)}" ${c.class===fc?'selected':''}>${esc(cn(c.class))}</option>`).join('')}</select><select onchange="ff=+this.value;drawT()" style="padding:6px;border-radius:8px">${[[0,'모든 단계'],[1,'01 관찰'],[2,'02 발견'],[3,'03 a,b 바꿔 보기'],[4,'04 적용'],[5,'완료']].map(([v,n])=>`<option value="${v}" ${v==ff?'selected':''}>${n}</option>`).join('')}</select></div>
  <table><tr><th>반</th><th>학번</th><th>이름</th><th>현재 단계</th><th>상태</th><th>마지막 활동</th></tr>${L.map(s=>`<tr class="h" onclick="detail('${s.id}')"><td>${esc(cn(s.class))}</td><td>${esc(s.no)}</td><td>${esc(s.name)}</td><td>${s.max_step}</td><td>${s.completed?'완료':online(s)?'접속 중':'오프라인'}</td><td>${new Date(s.updated_at).toLocaleString()}</td></tr>`).join('')}</table>`}
 async function setOpen(c,n){try{await rpc('teacher_set_step',{p_token:TK,p_class:c,p_step:n});await load()}catch(e){alert('변경 실패: '+e.message)}}
+function abHtml(ab,E){const H='<h3>03 a, b 바꿔 보기 (추가 활동)</h3>';if(!ab||!ab.t)return H+'<p class="small">아직 활동 기록 없음</p>';if(ab.v!=2)return H+`<p class="small">(이전 방식 기록) 마지막 a=${ab.a}, b=${ab.b}</p>`;
+ const sets=(E||[]).filter(e=>e.kind=='ab_set'&&e.payload.b===undefined),mv=(E||[]).filter(e=>e.kind=='ab_move'&&e.payload.b===undefined).length,lo=sets.filter(e=>e.payload.a>5).length,sh=sets.filter(e=>e.payload.a<5).length,r=an3(ab.t,ab.a,10-ab.a),p=.7;
+ return `${H}<div style="display:flex;gap:16px;flex-wrap:wrap"><div style="width:260px;height:260px"><svg viewBox="${-p} ${-p} ${10+2*p} ${10+2*p}" style="width:100%;height:100%">${sq3(ab.t,ab.a,10-ab.a,r,-1)}</svg><div class="small">마지막 상태: ${r.kind=='arr1'?'첫 번째 배치':r.kind=='arr2'?'두 번째 배치':r.kind=='bad'?'겹침/이탈':'기타'} (a=${ab.a.toFixed(1)}, b=${(10-ab.a).toFixed(1)}, 큰 정사각형 한 변=10)</div></div><div class="small">손잡이를 놓은 횟수: ${sets.length}회 (a가 b보다 긴 경우 ${lo}회 · 짧은 경우 ${sh}회)<br>삼각형 이동 ${mv}회</div></div>`}
 let rp;
 async function detail(id){const s=LIST.find(x=>x.id==id);let E=[];try{E=await rpc('teacher_events',{p_token:TK,p_sid:id})}catch(e){alert(e.message);return}
  const g=s.data,o=g.obs||{a:{},extra:[]},r=g.rel||{},ap=g.app||{ord:[],ans:{},r:[]};D=ap.ord?.length?{app:ap,obs:o}:{app:{ord:[],ans:{},r:[]},obs:o};
@@ -167,8 +202,8 @@ async function detail(id){const s=LIST.find(x=>x.id==id);let E=[];try{E=await rp
  <h3>01 관찰하기</h3><table><tr><th>삼각형</th><th>한 직각변 쪽</th><th>다른 직각변 쪽</th><th>빗변 쪽</th></tr>${rows1}</table>${o.guess?`<p><b>추측 원문(이전 기록)</b><br>${esc(o.guess)}</p>`:''}${hist(1)}
  <h3>02 관계 발견하기</h3><div style="display:flex;gap:16px;flex-wrap:wrap"><div style="width:240px;height:240px">${svg2(T,a)}<div class="small" id="rpc">최종 배치: ${a.kind=='arr2'?'두 번째 배치 완성':a.kind=='arr1'?'첫 번째 배치':a.kind=='bad'?'겹침/이탈':'기타'} · 비교 ${r.cmp?'완료':'미완료'}</div></div>
  <div style="flex:1;min-width:260px"><div class="row"><button onclick='replay(${JSON.stringify(moves)})'>조작 과정 재생 (${moves.length}개 이벤트)</button></div><div style="width:240px;height:240px" id="rp">${svg2(T1,an(T1))}</div><table>${T.map((t,i)=>`<tr><td>삼각형 ${i+1}</td><td>위치(${t.x},${t.y})</td><td>${t.r*90}° 회전</td></tr>`).join('')}</table></div></div>
- ${(r.t1||r.t2)?`<h3>이전 기록: 생각 정리하기</h3><p>${esc(r.t1||'—')}</p><p>${esc(r.t2||'—')}</p>${hist(30)}`:''}
- <h3>03 적용하기 (기본 문제 3개 + 선택 추가 문제)</h3><table><tr><th>번호</th><th>삼각형</th><th>주어진 넓이</th><th>학생 답</th><th>결과</th></tr>${pr}</table>${(ap.r||[]).map((t,i)=>!t?'':`<p><b>서술 ${i+1}</b><br>${esc(t||'—')}</p>`).join('')}${hist(3)}</div>`}
+ ${abHtml(g.ab,E)}${(r.t1||r.t2)?`<h3>이전 기록: 생각 정리하기</h3><p>${esc(r.t1||'—')}</p><p>${esc(r.t2||'—')}</p>${hist(30)}`:''}
+ <h3>04 적용하기 (기본 문제 3개 + 선택 추가 문제)</h3><table><tr><th>번호</th><th>삼각형</th><th>주어진 넓이</th><th>학생 답</th><th>결과</th></tr>${pr}</table>${(ap.r||[]).map((t,i)=>!t?'':`<p><b>서술 ${i+1}</b><br>${esc(t||'—')}</p>`).join('')}${hist(4)}</div>`}
 function replay(mv){clearInterval(rp);let T=T1.map(t=>({...t})),i=0;const box=$('#rp');rp=setInterval(()=>{if(i>=mv.length){clearInterval(rp);return}const e=mv[i++];if(e.kind=='reset')T=T1.map(t=>({...t}));else if(e.kind=='move'||e.kind=='rotate')T[e.payload.i]={x:e.payload.x,y:e.payload.y,r:e.payload.r};box.innerHTML=svg2(T,an(T))+`<div class="small">${i}/${mv.length} · ${new Date(e.at).toLocaleTimeString()} · ${e.kind}</div>`},700)}
 function dl(){const H=['반','학번','이름','열린단계','완료','마지막활동','넓이입력(삼각형:a/b/c)','추가삼각형','추측','2단계 배치','비교','생각정리1','생각정리2','문제답(번호:삼각형:답:정오)','서술1','서술2','서술3'];
  const rows=LIST.map(s=>{const g=s.data,o=g.obs||{a:{},extra:[]},r=g.rel||{},ap=g.app||{ord:[],ans:{},r:[]};D={app:ap};const a=an(r.t||T1);
